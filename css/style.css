@@ -1,0 +1,90 @@
+/* ==========================================================================
+   Monitor de Movimento por WiFi — folha de estilo
+   Tema HUD escuro: azul profundo, ciano e âmbar.
+   ========================================================================== */
+
+/* ---------- 1. Tokens ---------- */
+:root {
+  color-scheme: dark;
+  --bg: #03080f;
+  --surface: #071522;
+  --text: #dff1ff;
+  --muted: #7fb0cc;
+  --border: #0f3a55;
+  --brand: #ffb02e;
+  --accent: #ffb02e;
+  --accent-contrast: #06121c;
+  --good: #2f7d4f;
+  --warn: #ffb02e;
+  --bad: #ff5f2e;
+
+  --chart-1: #35c9ff;
+  --chart-2: #ffb02e;
+  --chart-3: #0f6f9c;
+  --chart-4: #ff5f2e;
+  --chart-5: #7fb0cc;
+  --chart-6: #2f7d4f;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Eurostile", "Bahnschrift", "DIN Alternate", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+  --radius: 10px;
+  --wrap: 1080px;
+}
+
+/* ---------- 2. Base ---------- */
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(53, 201, 255, 0.10), transparent 55%),
+    repeating-linear-gradient(0deg, rgba(53, 201, 255, 0.045) 0 1px, transparent 1px 3px),
+    radial-gradient(circle at 50% 120%, rgba(255, 176, 46, 0.10), transparent 60%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.wrap {
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  line-height: 1.2;
+  margin: 0 0 0.6rem;
+}
+
+h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); letter-spacing: 0.06em; text-transform: uppercase; }
+h3 { font-size: 1rem; }
+
+p { margin: 0 0 1rem; }
+
+a { color: var(--chart-1); }
+
+code, pre, .num { font-family: var(--font-mono); }
+
+/* ---------- 3. Cabeçalho ---------- */
+.page-header { margin-bottom: 1rem; text-align: center; }
+
+.eyebrow {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--chart-1);
+  margin: 0 0 0.5rem;
+}
+
+.lede {
+  max-width: 66ch;
+  margin-inline: auto;
+  color: var(--muted);
+}
