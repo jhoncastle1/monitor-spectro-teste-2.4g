@@ -4,7 +4,101 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monitor de Movimento por WiFi — Espectro 2,4 GHz</title>
-<link rel="stylesheet" href="css/style.css">
+<style>
+:root{color-scheme:dark;--bg:#03080f;--surface:#071522;--text:#dff1ff;--muted:#7fb0cc;
+--border:#0f3a55;--brand:#ffb02e;--accent:#ffb02e;--accent-contrast:#06121c;--good:#2f7d4f;
+--bad:#ff5f2e;--c1:#35c9ff;--c2:#ffb02e;--c3:#0f6f9c;--r:10px;
+--fs:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--fd:"Eurostile","Bahnschrift","DIN Alternate",system-ui,sans-serif;
+--fm:"IBM Plex Mono","SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--bg);background-image:
+radial-gradient(circle at 50% 0%,rgba(53,201,255,.10),transparent 55%),
+repeating-linear-gradient(0deg,rgba(53,201,255,.045) 0 1px,transparent 1px 3px),
+radial-gradient(circle at 50% 120%,rgba(255,176,46,.10),transparent 60%);
+background-attachment:fixed;color:var(--text);font-family:var(--fs);font-size:16px;line-height:1.6}
+.wrap{max-width:1080px;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+h1,h2,h3,h4{font-family:var(--fd);line-height:1.2;margin:0 0 .6rem}
+h1{font-size:clamp(1.6rem,4vw,2.3rem);letter-spacing:.06em;text-transform:uppercase;text-align:center}
+h2{font-size:1.02rem;text-transform:uppercase;letter-spacing:.08em;color:var(--c1)}
+h2::after{content:"";display:block;width:64px;height:2px;margin-top:.45rem;
+background:linear-gradient(90deg,var(--c2),transparent)}
+h3{font-size:1rem}h4{font-size:.9rem}
+p{margin:0 0 1rem}a{color:var(--c1)}
+code,pre,.num{font-family:var(--fm)}
+.page-header{margin-bottom:1rem;text-align:center}
+.eyebrow{font-size:.74rem;text-transform:uppercase;letter-spacing:.22em;color:var(--c1);margin:0 0 .5rem;text-align:center}
+.lede{max-width:68ch;margin-inline:auto;color:var(--muted);text-align:center}
+.hud{display:grid;place-items:center;padding:1.2rem 0 .4rem}
+.hud svg{width:min(300px,68vw);height:auto;display:block}
+.anel-externo{animation:gira 44s linear infinite;transform-origin:150px 150px}
+.anel-medio{animation:gira 23s linear infinite reverse;transform-origin:150px 150px}
+.anel-interno{animation:gira 13s linear infinite;transform-origin:150px 150px}
+.pulso{animation:pulsa 2.6s ease-in-out infinite;transform-origin:150px 150px}
+@keyframes gira{to{transform:rotate(360deg)}}
+@keyframes pulsa{0%,100%{opacity:.35}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.anel-externo,.anel-medio,.anel-interno,.pulso{animation:none}}
+.painel-leitura{display:flex;flex-wrap:wrap;gap:.35rem 1.2rem;justify-content:center;
+font-family:var(--fm);font-size:.82rem;color:var(--muted);margin:.4rem 0 0}
+.painel-leitura strong{color:var(--c2);font-weight:600}
+.section{margin-top:2.8rem;padding-top:1.4rem;border-top:1px solid var(--border)}
+.section>p{max-width:70ch;color:var(--muted)}
+.card,.kpi,.table-wrap{background:linear-gradient(180deg,rgba(53,201,255,.06),rgba(3,8,15,0));
+border:1px solid var(--border);border-radius:var(--r);
+box-shadow:inset 0 0 0 1px rgba(53,201,255,.06),0 0 24px rgba(53,201,255,.07)}
+.card{padding:1.1rem 1.2rem}.card p:last-child{margin-bottom:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-top:1.4rem}
+.kpi{padding:1rem 1.1rem}
+.kpi-label{font-size:.74rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+.kpi-value{font-family:var(--fd);font-size:1.7rem;color:var(--c2);margin:.2rem 0}
+.kpi-delta{font-size:.82rem;color:var(--muted)}
+.grid{display:grid;gap:1rem}
+.cols-2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.cols-3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+button{font:inherit;font-size:.88rem;padding:.5rem .95rem;border-radius:var(--r);
+border:1px solid var(--border);background:rgba(53,201,255,.08);color:var(--text);cursor:pointer;
+transition:background .15s,border-color .15s}
+button:hover{border-color:var(--c1)}
+button:focus-visible{outline:2px solid var(--c1);outline-offset:2px}
+button.primary{background:var(--c2);color:var(--accent-contrast);border-color:var(--c2);font-weight:600}
+button.on{background:rgba(255,176,46,.15);color:var(--c2);border-color:var(--c2)}
+.chips,.seg{display:flex;flex-wrap:wrap;gap:.4rem}
+#espectro{text-align:center}
+#espectro h2{text-align:center}
+#espectro h2::after{margin-inline:auto;background:linear-gradient(90deg,transparent,var(--c2),transparent)}
+#espectro>p{text-align:center;max-width:64ch;margin-inline:auto}
+#espectro .chart{display:grid;place-items:center;width:100%;margin:1.4rem auto 0}
+#espectro canvas{display:block;margin-inline:auto;max-width:100%;height:auto}
+#modos{justify-content:center}
+#marcadores{max-width:900px;margin:1.4rem auto 0;text-align:left}
+.hint{font-size:.82rem;color:var(--muted);margin-top:.7rem}
+.table-wrap{overflow-x:auto;margin:1.2rem 0 .8rem}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:.55rem .8rem;text-align:left;border-bottom:1px solid var(--border)}
+thead th{color:var(--c1);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+tbody tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.empty{padding:.9rem 1.1rem;border:1px dashed var(--border);border-radius:var(--r);
+color:var(--muted);font-size:.88rem}
+pre{background:#04101b;border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.1rem;
+overflow-x:auto;font-size:.8rem;line-height:1.55;color:#7fb0cc}
+.callout{padding:.9rem 1.1rem;border-radius:var(--r);border:1px solid var(--border);margin-top:1rem}
+.callout.warn{border-color:var(--c2);background:rgba(255,176,46,.07)}
+.callout p:last-child{margin-bottom:0}
+.muted{color:var(--muted);font-size:.88rem}
+.badge{display:inline-block;padding:.1rem .5rem;border:1px solid var(--border);
+border-radius:999px;font-size:.74rem;color:var(--muted)}
+.rodape{margin-top:3rem;padding-top:1.2rem;border-top:1px solid var(--border);text-align:center}
+@media(max-width:620px){
+.wrap{padding:1.5rem .9rem 3rem}
+.section{margin-top:1.9rem}
+.hud svg{width:min(230px,60vw)}
+.painel-leitura{font-size:.74rem;gap:.3rem .8rem}
+.row{align-items:stretch}.row>button{flex:1 1 auto}
+.chips,.seg{width:100%}.chip,.seg button{flex:1 1 auto}
+}
+</style>
 </head>
 <body>
 <main class="wrap">
@@ -15,8 +109,8 @@
   <p class="lede">O que a rede enxerga não é a pessoa, é a perturbação que ela causa no sinal. Este painel estima ocupação a partir da variação do nível de sinal recebido — com dados simulados, para você entender o comportamento antes de ligar num rádio real.</p>
 </header>
 
-<div class="hud" id="hud">
-  <svg viewBox="0 0 300 300" role="img" aria-label="Núcleo de leitura do espectro girando">
+<div class="hud">
+  <svg viewBox="0 0 300 300" role="img" aria-label="Núcleo de leitura do espectro">
     <g class="anel-externo" fill="none" stroke="#0f6f9c" stroke-width="1">
       <circle cx="150" cy="150" r="142" stroke-dasharray="3 7"/>
       <circle cx="150" cy="150" r="132" stroke-dasharray="40 14"/>
@@ -37,7 +131,7 @@
     <text x="150" y="164" text-anchor="middle" font-family="monospace" font-size="8.5" fill="#7fb0cc" letter-spacing="1.6">dBm · CANAL 6</text>
   </svg>
 </div>
-<p class="painel-leitura" id="painel-leitura">
+<p class="painel-leitura">
   <span>leitura <strong id="pl-leitura">—</strong></span>
   <span>base <strong id="pl-base">—</strong></span>
   <span>desvio <strong id="pl-desvio">—</strong></span>
@@ -46,28 +140,26 @@
 
 <section class="section" id="status">
   <div class="kpis">
-    <div class="kpi"><div class="kpi-label">Canal 2,4 GHz</div><div class="kpi-value" id="kpi-can">—</div><div class="kpi-delta" id="kpi-canal">ocupação estimada</div></div>
+    <div class="kpi"><div class="kpi-label">Canal mais forte</div><div class="kpi-value" id="kpi-can">—</div><div class="kpi-delta" id="kpi-canal">nível em dBm</div></div>
     <div class="kpi"><div class="kpi-label">Movimento</div><div class="kpi-value" id="kpi-mov">—</div><div class="kpi-delta" id="kpi-mov-sub">calculando</div></div>
-    <div class="kpi"><div class="kpi-label">Faixas com sinal</div><div class="kpi-value" id="kpi-ap">—</div><div class="kpi-delta" id="kpi-ap-sub">fontes detectadas</div></div>
+    <div class="kpi"><div class="kpi-label">Faixas com sinal</div><div class="kpi-value" id="kpi-ap">—</div><div class="kpi-delta">fontes detectadas</div></div>
   </div>
 </section>
 
 <section class="section" id="espectro">
   <h2>Ondas circulares</h2>
-  <p>Treze arcos formam um anel em volta do roteador, um por canal, e a espessura de cada arco acompanha o nível daquele canal. A cada leitura um pulso radial dispara para fora e deixa um rastro no anel do meio. Os pontos são as assinaturas detectadas, posicionadas no raio correspondente ao dB medido, e o anel verde marca o dB ideal de operação.</p>
+  <p>Treze arcos formam um anel em volta do roteador, um por canal, e a espessura de cada arco acompanha o nível daquele canal. A cada leitura um pulso radial dispara para fora. Os pontos são as assinaturas detectadas, no raio correspondente ao dB medido, e o anel verde marca o dB ideal.</p>
   <div class="chips" role="group" aria-label="Modo de exibição" id="modos">
-    <button class="chip" aria-pressed="false" data-modo="tempo">Tempo real</button>
-    <button class="chip" aria-pressed="false" data-modo="pico">Manter pico</button>
-    <button class="chip" aria-pressed="false" data-modo="cascata">Cascata</button>
-    <button class="chip" aria-pressed="true" data-modo="ondas">Ondas circulares</button>
+    <button class="chip" data-modo="ondas" aria-pressed="true">Ondas circulares</button>
+    <button class="chip" data-modo="tempo" aria-pressed="false">Tempo real</button>
+    <button class="chip" data-modo="pico" aria-pressed="false">Manter pico</button>
+    <button class="chip" data-modo="cascata" aria-pressed="false">Cascata</button>
   </div>
-  <div class="chart">
-    <canvas id="grafico" width="720" height="720"></canvas>
-  </div>
+  <div class="chart"><canvas id="grafico" width="720" height="720"></canvas></div>
   <div class="grid cols-3" id="marcadores">
-    <div class="card"><h3>Canal mais forte</h3><p id="mk-forte" class="num">—</p></div>
-    <div class="card"><h3>Pico retido</h3><p id="mk-pico" class="num">—</p></div>
-    <div class="card"><h3>Piso de ruído</h3><p id="mk-piso" class="num">—</p></div>
+    <div class="card"><h4>Canal mais forte</h4><p class="num" id="mk-forte">—</p></div>
+    <div class="card"><h4>Pico retido</h4><p class="num" id="mk-pico">—</p></div>
+    <div class="card"><h4>Piso de ruído</h4><p class="num" id="mk-piso">—</p></div>
   </div>
 </section>
 
@@ -76,38 +168,68 @@
   <div class="row">
     <button class="primary" id="btn-calibrar">Calibrar sala vazia</button>
     <button id="btn-pausar">Pausar leitura</button>
-    <div class="seg" id="seg-sens" role="group" aria-label="Sensibilidade">
-      <button aria-pressed="false" data-sens="1.2">Baixa</button>
-      <button aria-pressed="true" data-sens="0.8">Média</button>
-      <button aria-pressed="false" data-sens="0.45">Alta</button>
-    </div>
-  </div>
-  <div class="row" style="margin-top:0.9rem">
-    <div class="seg" id="seg-vel" role="group" aria-label="Velocidade de processamento">
-      <button aria-pressed="false" data-vel="1.8">Lenta</button>
-      <button aria-pressed="true" data-vel="1">Normal</button>
-      <button aria-pressed="false" data-vel="0.55">Turbo</button>
-      <button aria-pressed="false" data-vel="0.28">Máxima</button>
-    </div>
-    <span class="badge" id="vel-fps">— amostras/s</span>
-  </div>
-  <div class="row" style="margin-top:0.9rem">
     <button id="btn-som" aria-pressed="false">Ativar som do sonar</button>
     <span class="badge" id="som-estado">silencioso</span>
   </div>
-  <p class="hint">Sensibilidade alta detecta mais, e também marca mais falso positivo: um vizinho no corredor, um ventilador de pé, a porta da geladeira abrindo.</p>
+  <div class="row" style="margin-top:.9rem">
+    <span class="muted">Sensibilidade</span>
+    <div class="seg" id="seg-sens" role="group" aria-label="Sensibilidade">
+      <button data-sens="1.2" aria-pressed="false">Baixa</button>
+      <button data-sens="0.8" aria-pressed="true">Média</button>
+      <button data-sens="0.45" aria-pressed="false">Alta</button>
+    </div>
+  </div>
+  <div class="row" style="margin-top:.9rem">
+    <span class="muted">Velocidade</span>
+    <div class="seg" id="seg-vel" role="group" aria-label="Velocidade de processamento">
+      <button data-vel="1.8" aria-pressed="false">Lenta</button>
+      <button data-vel="1" aria-pressed="true">Normal</button>
+      <button data-vel="0.55" aria-pressed="false">Turbo</button>
+      <button data-vel="0.28" aria-pressed="false">Máxima</button>
+    </div>
+    <span class="badge" id="vel-fps">— amostras/s</span>
+  </div>
+  <p class="hint">Sensibilidade alta detecta mais, e também marca mais falso positivo: um vizinho no corredor, um ventilador de pé, a porta da geladeira abrindo. A velocidade encurta o intervalo entre amostras — no Turbo os pulsos cruzam os anéis antes que o movimento escape.</p>
 </section>
 
 <section class="section" id="eventos">
   <h2>Registro de eventos</h2>
   <p class="muted">Cada linha é uma queda de sinal sustentada por tempo suficiente para não ser ruído.</p>
   <div class="table-wrap">
-    <table id="tabela">
-      <thead><tr><th>Horário</th><th>Variação</th><th>Faixa provável</th><th>Leitura</th></tr></thead>
+    <table>
+      <thead><tr><th>Horário</th><th class="num">Variação</th><th>Faixa provável</th><th>Leitura</th></tr></thead>
       <tbody id="corpo-tabela"></tbody>
     </table>
   </div>
   <p class="empty" id="vazio">Nada registrado ainda. Espere o sinal cruzar a base calibrada.</p>
+</section>
+
+<section class="section" id="codigo">
+  <h2>Ligando num adaptador real</h2>
+  <p>A leitura de RSSI é acessível em qualquer Linux com <code>iw</code>. Este script coleta uma amostra por segundo e imprime os valores que alimentariam o detector acima:</p>
+<pre>#!/usr/bin/env bash
+# rssi-scan.sh — uma amostra de RSSI por segundo, em dBm
+IFACE="${1:-wlan0}"
+LIMIAR="${2:--6}"     # queda em dBm que conta como movimento
+BASE=0
+
+while true; do
+  RSSI=$(iw dev "$IFACE" link 2>/dev/null | awk '/signal:/ {print $2}')
+  [ -z "$RSSI" ] &amp;&amp; { echo "sem associação"; sleep 1; continue; }
+  [ "$BASE" -eq 0 ] &amp;&amp; { BASE=$RSSI; echo "base: ${BASE}dBm"; sleep 1; continue; }
+
+  DELTA=$((RSSI - BASE))
+  if [ "$DELTA" -lt "$LIMIAR" ]; then
+    echo "$(date +%T)  MOVIMENTO  ${DELTA}dBm"
+  else
+    echo "$(date +%T)  estável    ${DELTA}dBm"
+  fi
+  BASE=$(( BASE + (RSSI - BASE) / 32 ))   # média móvel: acompanha o ambiente
+  sleep 1
+done</pre>
+  <div class="callout warn">
+    <p><strong>Uma placa, uma direção.</strong> Este script diz que algo mexeu <em>na linha entre dois pontos</em>. Para localizar alguém na sala são precisos três ou mais receptores resolvendo diferenças de tempo de chegada — outro projeto, bem maior.</p>
+  </div>
 </section>
 
 <section class="section" id="limites">
@@ -115,19 +237,19 @@
   <div class="grid cols-2">
     <div class="card">
       <h3>Não identifica pessoas</h3>
-      <p>O RSSI é um número só. Ele não carrega nome, rosto, aparelho nem MAC — só o quanto o caminho do sinal mudou. Distinguir "uma pessoa" de "duas pessoas" é frágil mesmo com CSI.</p>
+      <p>O RSSI é um número só. Não carrega nome, rosto, aparelho nem MAC — apenas o quanto o caminho do sinal mudou. Distinguir uma pessoa de duas é frágil mesmo com CSI.</p>
     </div>
     <div class="card">
       <h3>Não atravessa bem paredes densas</h3>
-      <p>Concreto, água e metal comem o sinal. Um corpo humano é justamente bastante água: por isso detecta, e por isso a calibração muda de sala para sala.</p>
+      <p>Concreto, água e metal atenuam muito o sinal. Um corpo humano é bastante água: por isso detecta, e por isso a calibração muda de sala para sala.</p>
     </div>
     <div class="card">
       <h3>Depende de movimento</h3>
-      <p>Alguém parado, lendo, quase não move o nível médio. Sensores de verdade olham a variância das subportadoras OFDM, não só o nível — e isso exige placa com CSI exposto.</p>
+      <p>Alguém parado, lendo, quase não move o nível médio. Sensores de verdade olham a variância das subportadoras OFDM, o que exige placa com CSI exposto.</p>
     </div>
     <div class="card">
       <h3>É dado de terceiros</h3>
-      <p>Sem capturar tráfego, já se infere presença. Se for monitorar um ambiente com outras pessoas, avise — em vários lugares isso é tratado como dado pessoal.</p>
+      <p>Sem capturar tráfego, já se infere presença. Se for monitorar um ambiente com outras pessoas, avise quem está lá — em vários lugares isso é tratado como dado pessoal.</p>
     </div>
   </div>
 </section>
@@ -137,6 +259,547 @@
 </footer>
 
 </main>
-<script src="js/app.js"></script>
+
+<script>
+(function () {
+  "use strict";
+  var CANAIS = [1,2,3,4,5,6,7,8,9,10,11,12,13];
+  var RUIDO = -95;
+  var FONTES = [
+    { c: 1,  p: -58, w: 1.1, rotulo: "vizinho-01" },
+    { c: 6,  p: -46, w: 1.3, rotulo: "nosso-AP"   },
+    { c: 11, p: -67, w: 1.2, rotulo: "vizinho-02" }
+  ];
+  var BASE = CANAIS.map(function (c) {
+    var v = RUIDO;
+    FONTES.forEach(function (f) { v = Math.max(v, f.p - 9 * Math.pow((c - f.c) / f.w, 2)); });
+    return v;
+  });
+  var LINHAS_CASCATA = 46, MAX_EVENTOS = 12, INTERVALO_MS = 900;
+  var DB_IDEAL = -55, DB_PISO = -72;
+  var ESC = { min: -100, max: -25, esq: 50, dir: 12, topo: 16, baixo: 48 };
+
+  var estado = {
+    sensibilidade: 0.8, pausado: false, porta: 0, passos: 0,
+    eventoAberto: null, ultimoNasc: -10, modo: "ondas", vel: 1,
+    pertoAntes: false, intervalo: INTERVALO_MS, timer: null,
+    pico: BASE.map(function () { return -100; }),
+    cascata: [], ondas: [], pontos: []
+  };
+
+  var el = function (id) { return document.getElementById(id); };
+  var canvas = el("grafico"), ctx = canvas.getContext("2d");
+
+  /* ---------- sonar ---------- */
+  var audio = { ctx: null, ligado: false };
+  function acordaAudio() {
+    if (!audio.ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      audio.ctx = new AC();
+    }
+    if (audio.ctx.state === "suspended") audio.ctx.resume();
+    return true;
+  }
+  function ping(prox) {
+    if (!audio.ligado || !acordaAudio()) return;
+    var c = audio.ctx, t0 = c.currentTime;
+    var f = 880 + (1 - Math.min(1, Math.max(0, prox))) * 520;
+    [0, 0.14].forEach(function (atraso, camada) {
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(f * (camada ? 1.5 : 1), t0 + atraso);
+      o.frequency.exponentialRampToValueAtTime(f * (camada ? .9 : .6), t0 + atraso + .28);
+      g.gain.setValueAtTime(.0001, t0 + atraso);
+      g.gain.exponentialRampToValueAtTime(camada ? .06 : .16, t0 + atraso + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, t0 + atraso + .32);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0 + atraso); o.stop(t0 + atraso + .36);
+    });
+  }
+  function alternaSom() {
+    if (!audio.ligado) {
+      if (!acordaAudio()) { el("som-estado").textContent = "áudio indisponível neste navegador"; return; }
+      audio.ligado = true;
+      el("btn-som").setAttribute("aria-pressed", "true");
+      el("btn-som").classList.add("on");
+      el("btn-som").textContent = "Desativar som do sonar";
+      el("som-estado").textContent = "sonar ativo";
+      ping(.5);
+    } else {
+      audio.ligado = false;
+      el("btn-som").setAttribute("aria-pressed", "false");
+      el("btn-som").classList.remove("on");
+      el("btn-som").textContent = "Ativar som do sonar";
+      el("som-estado").textContent = "silencioso";
+    }
+  }
+
+  /* ---------- leitura simulada ---------- */
+  function leituraAtual() {
+    return BASE.map(function (v, i) {
+      var val = v;
+      if (estado.porta > .35) {
+        var dist = Math.abs(CANAIS[i] - FONTES[1].c);
+        val -= 11 * Math.max(0, 1 - dist / 3.2) * estado.porta;
+      }
+      return val + (Math.random() - .5) * 2.4;
+    });
+  }
+  function limiarDb() { return -10 * estado.sensibilidade; }
+  function mediaDelta(a) {
+    var soma = 0, n = 0;
+    for (var i = 0; i < CANAIS.length; i++) { var d = a[i] - BASE[i]; if (d < 0) { soma += d; n++; } }
+    return n ? soma / n : 0;
+  }
+  function pct(v) { return Math.min(1, Math.max(0, (v - ESC.min) / (ESC.max - ESC.min))); }
+  function corCanal(i) { return "hsl(" + (190 + (i / (CANAIS.length - 1)) * 130).toFixed(1) + ",92%,62%)"; }
+  var PALETA = CANAIS.map(function (_, i) { return corCanal(i); });
+  function tok(n, r) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+    return v || r;
+  }
+
+  /* ---------- eixos ---------- */
+  function eixos(w, h) {
+    var pw = w - ESC.esq - ESC.dir, ph = h - ESC.topo - ESC.baixo;
+    var py = function (v) { return ESC.topo + ((ESC.max - v) / (ESC.max - ESC.min)) * ph; };
+    var px = function (i) { return ESC.esq + ((i + .5) / CANAIS.length) * pw; };
+    ctx.font = "11px " + tok("--fs", "system-ui,sans-serif");
+    for (var v = -100; v <= -30; v += 10) {
+      var y = py(v);
+      ctx.strokeStyle = tok("--border", "#0f3a55");
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ESC.esq, y); ctx.lineTo(ESC.esq + pw, y); ctx.stroke();
+      ctx.fillStyle = tok("--muted", "#7fb0cc");
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(v + " dBm", ESC.esq - 6, y);
+    }
+    ctx.fillStyle = tok("--muted", "#7fb0cc");
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    CANAIS.forEach(function (c, i) { ctx.fillText(String(c), px(i), ESC.topo + ph + 12); });
+    ctx.textBaseline = "bottom";
+    ctx.fillText("canal", ESC.esq + pw / 2, h - 6);
+    return { px: px, py: py, pw: pw, ph: ph };
+  }
+
+  function marcadoresBanda(fs) {
+    ctx.font = "10px " + tok("--fs", "system-ui,sans-serif");
+    ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    FONTES.forEach(function (f) {
+      var i = CANAIS.indexOf(f.c);
+      var x0 = fs.px(Math.max(0, i - 1.2)), x1 = fs.px(Math.min(CANAIS.length - 1, i + 1.2));
+      ctx.strokeStyle = tok("--border", "#0f3a55"); ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x0, ESC.topo - 2); ctx.lineTo(x1, ESC.topo - 2);
+      ctx.moveTo(x0, ESC.topo - 2); ctx.lineTo(x0, ESC.topo + 4);
+      ctx.moveTo(x1, ESC.topo - 2); ctx.lineTo(x1, ESC.topo + 4);
+      ctx.stroke();
+      ctx.fillStyle = tok("--muted", "#7fb0cc");
+      ctx.fillText(f.rotulo, (x0 + x1) / 2, ESC.topo - 4);
+    });
+  }
+
+  /* ---------- modos de gráfico ---------- */
+  function desenhaTempo(fs, agora) {
+    var bw = (fs.pw / CANAIS.length) * .62;
+    agora.forEach(function (v, i) {
+      var yB = fs.py(Math.max(BASE[i], ESC.min)), yT = fs.py(Math.max(v, ESC.min));
+      ctx.fillStyle = (v < BASE[i] - limiarDb() / 2) ? tok("--bad", "#ff5f2e") : tok("--c1", "#35c9ff");
+      ctx.globalAlpha = .85;
+      ctx.fillRect(fs.px(i) - bw / 2, yT, bw, Math.max(1, yB - yT));
+      ctx.globalAlpha = 1;
+    });
+    ctx.beginPath();
+    BASE.forEach(function (v, i) { i === 0 ? ctx.moveTo(fs.px(i), fs.py(v)) : ctx.lineTo(fs.px(i), fs.py(v)); });
+    ctx.strokeStyle = tok("--c2", "#ffb02e"); ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  function desenhaPico(fs, agora) {
+    var bw = (fs.pw / CANAIS.length) * .62;
+    agora.forEach(function (v, i) {
+      var yB = fs.py(Math.max(BASE[i], ESC.min)), yT = fs.py(Math.max(v, ESC.min));
+      ctx.fillStyle = tok("--c1", "#35c9ff"); ctx.globalAlpha = .28;
+      ctx.fillRect(fs.px(i) - bw / 2, yT, bw, Math.max(1, yB - yT));
+      ctx.globalAlpha = 1;
+    });
+    ctx.beginPath();
+    estado.pico.forEach(function (v, i) { i === 0 ? ctx.moveTo(fs.px(i), fs.py(v)) : ctx.lineTo(fs.px(i), fs.py(v)); });
+    ctx.strokeStyle = tok("--c1", "#35c9ff"); ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+    ctx.beginPath();
+    BASE.forEach(function (v, i) { i === 0 ? ctx.moveTo(fs.px(i), fs.py(v)) : ctx.lineTo(fs.px(i), fs.py(v)); });
+    ctx.strokeStyle = tok("--c2", "#ffb02e"); ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+    ctx.stroke(); ctx.setLineDash([]);
+    var j = estado.pico.indexOf(Math.max.apply(null, estado.pico));
+    ctx.fillStyle = tok("--c1", "#35c9ff"); ctx.font = "11px " + tok("--fs", "system-ui,sans-serif");
+    ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillText("pico " + Math.round(estado.pico[j]) + " dBm", fs.px(j), fs.py(estado.pico[j]) - 6);
+  }
+
+  function desenhaCascata(fs) {
+    var al = Math.max(3, fs.ph / LINHAS_CASCATA), passoL = fs.pw / CANAIS.length;
+    estado.cascata.forEach(function (linha, k) {
+      var y = ESC.topo + fs.ph - (estado.cascata.length - k) * al;
+      linha.forEach(function (v, i) {
+        var t = pct(v);
+        var r = Math.round(255 * Math.min(1, t * 1.9));
+        var g = Math.round(255 * Math.min(1, Math.max(0, t * 1.6 - .35)));
+        var b = Math.round(255 * Math.max(0, 1 - t * 2.1));
+        ctx.fillStyle = "rgb(" + r + "," + g + "," + b + ")";
+        ctx.fillRect(fs.px(i) - passoL / 2, y - al + 1, passoL + .5, al - 1);
+      });
+    });
+    ctx.fillStyle = tok("--muted", "#7fb0cc");
+    ctx.font = "11px " + tok("--fs", "system-ui,sans-serif");
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("mais recente ↓", ESC.esq + 4, ESC.topo + 2);
+    ctx.fillText("mais antigo ↑", ESC.esq + 4, ESC.topo + fs.ph - 16);
+  }
+
+  /* ---------- ondas circulares ---------- */
+  function desenhaOndas(agora) {
+    var cx = canvas.width / 2, cy = canvas.height / 2;
+    var rMax = Math.min(canvas.width, canvas.height) / 2 - 20;
+    var giro = estado.passos * .004;
+    var j6 = CANAIS.indexOf(6);
+    var perto6 = (agora[j6] - BASE[j6]) < -limiarDb() / 2;
+    var t6 = pct(agora[j6]);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.lineCap = "round";
+
+    var aurora = ctx.createRadialGradient(0, 0, rMax * .05, 0, 0, rMax);
+    aurora.addColorStop(0, perto6 ? "rgba(255,95,46,.34)" : "rgba(255,176,46,.20)");
+    aurora.addColorStop(.45, "rgba(53,201,255,.12)");
+    aurora.addColorStop(1, "rgba(3,8,15,0)");
+    ctx.fillStyle = aurora;
+    ctx.beginPath(); ctx.arc(0, 0, rMax, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = "rgba(53,201,255,.13)"; ctx.lineWidth = 1;
+    [.25, .5, .75, 1].forEach(function (f) {
+      ctx.beginPath(); ctx.arc(0, 0, rMax * f, 0, Math.PI * 2); ctx.stroke();
+    });
+
+    var rAnel = rMax * .90, passo = (Math.PI * 2) / CANAIS.length, folga = passo * .16;
+    for (var i = 0; i < CANAIS.length; i++) {
+      var vi = agora[i], ti = pct(vi);
+      var env = vi < BASE[i] - limiarDb() / 2;
+      var a0 = i * passo - Math.PI / 2 + giro + folga;
+      var a1 = a0 + passo - folga * 2;
+      ctx.beginPath(); ctx.arc(0, 0, rAnel, a0, a1);
+      ctx.strokeStyle = env ? "rgba(255,95,46,.95)" : PALETA[i];
+      ctx.globalAlpha = env ? 1 : (.30 + .70 * ti);
+      ctx.lineWidth = env ? 7 : (2.5 + 5 * ti);
+      ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a1 + folga) * (rAnel + 6), Math.sin(a1 + folga) * (rAnel + 6));
+      ctx.lineTo(Math.cos(a1 + folga) * (rAnel + 12), Math.sin(a1 + folga) * (rAnel + 12));
+      ctx.strokeStyle = "rgba(53,201,255,.45)"; ctx.lineWidth = 1; ctx.stroke();
+    }
+
+    var rRastro = rMax * .76;
+    estado.ondas.forEach(function (o) {
+      var vv = agora[o.canal], en = vv < BASE[o.canal] - limiarDb() / 2;
+      var arco = .16 + .5 * pct(vv), a = o.angFrente - Math.PI / 2;
+      var alfa = Math.max(0, 1 - o.r / rMax) * .85;
+      ctx.beginPath(); ctx.arc(0, 0, rRastro, a, a + arco);
+      ctx.strokeStyle = en ? "rgba(255,95,46," + alfa.toFixed(3) + ")" : PALETA[o.canal];
+      ctx.globalAlpha = en ? 1 : alfa;
+      ctx.lineWidth = en ? 3.2 : 2;
+      ctx.stroke(); ctx.globalAlpha = 1;
+    });
+
+    var rIdeal = rMax * .58;
+    ctx.strokeStyle = "rgba(120,255,190,.55)"; ctx.lineWidth = 1.4;
+    for (var k = 0; k < 12; k++) {
+      var b0 = (k / 12) * Math.PI * 2 - Math.PI / 2 + giro * .5;
+      ctx.beginPath(); ctx.arc(0, 0, rIdeal, b0 + .08, b0 + (Math.PI * 2 / 12) - .08); ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(120,255,190,.95)";
+    ctx.font = "600 10px " + tok("--fs", "system-ui,sans-serif");
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("dB ideal " + DB_IDEAL, 6, -rIdeal - 6);
+
+    ctx.beginPath(); ctx.setLineDash([3, 5]);
+    ctx.strokeStyle = perto6 ? "rgba(255,95,46,.90)" : "rgba(53,201,255,.35)";
+    ctx.lineWidth = perto6 ? 2.4 : 1.2;
+    ctx.arc(0, 0, rMax * .34, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    var rVarre = rMax * .98, angVarre = estado.passos * .085 - Math.PI / 2;
+    var gv = ctx.createRadialGradient(0, 0, rVarre - 22, 0, 0, rVarre);
+    gv.addColorStop(0, "rgba(53,201,255,0)");
+    gv.addColorStop(1, "rgba(53,201,255,.55)");
+    ctx.beginPath(); ctx.arc(0, 0, rVarre - 11, angVarre - .7, angVarre);
+    ctx.strokeStyle = gv; ctx.lineWidth = 22; ctx.stroke();
+
+    estado.ondas.forEach(function (o) {
+      var vv = agora[o.canal], en = vv < BASE[o.canal] - limiarDb() / 2;
+      var alfa = Math.max(0, 1 - o.r / rMax), a = o.angFrente - Math.PI / 2;
+      var r0 = rIdeal + (o.r / rMax) * (rAnel - rIdeal);
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+      ctx.lineTo(Math.cos(a) * (r0 + 10), Math.sin(a) * (r0 + 10));
+      ctx.strokeStyle = en ? "rgba(255,95,46," + alfa.toFixed(3) + ")" : PALETA[o.canal];
+      ctx.globalAlpha = en ? 1 : alfa;
+      ctx.lineWidth = en ? 3 : 1.8;
+      ctx.stroke(); ctx.globalAlpha = 1;
+    });
+
+    estado.pontos.forEach(function (p) {
+      var ans = Math.max(0, p.vida);
+      var cor = p.perto ? "#ff5f2e" : PALETA[p.canal];
+      var a = p.ang - Math.PI / 2;
+      var raio = p.perto ? rMax * .34 * .62 : (rIdeal + (rAnel - rIdeal) * pct(p.db));
+      var x = Math.cos(a) * raio, y = Math.sin(a) * raio;
+      ctx.beginPath(); ctx.arc(x, y, 4 + 9 * (1 - ans), 0, Math.PI * 2);
+      ctx.strokeStyle = cor; ctx.globalAlpha = ans * .7; ctx.lineWidth = 1.6;
+      ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(x, y, 3.4, 0, Math.PI * 2);
+      ctx.fillStyle = cor; ctx.globalAlpha = Math.max(.35, ans); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.font = "600 10px " + tok("--fs", "system-ui,sans-serif");
+      var rot = Math.round(p.db) + " dBm", larg = ctx.measureText(rot).width + 8;
+      var lx = x + (x >= 0 ? 10 : -larg - 10), ly = y - 8;
+      ctx.fillStyle = "rgba(3,8,15,.75)"; ctx.fillRect(lx, ly, larg, 16);
+      ctx.strokeStyle = cor; ctx.globalAlpha = .85; ctx.strokeRect(lx, ly, larg, 16); ctx.globalAlpha = 1;
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillStyle = cor; ctx.fillText(rot, lx + 4, ly + 8);
+    });
+
+    var rn = perto6 ? 12 : 9, cb = perto6 ? "#ff5f2e" : tok("--c2", "#ffb02e");
+    ctx.beginPath(); ctx.arc(0, 0, rn + 8, 0, Math.PI * 2);
+    ctx.strokeStyle = perto6 ? "rgba(255,95,46,.55)" : "rgba(255,176,46,.40)";
+    ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, rn + 3, 0, Math.PI * 2);
+    ctx.fillStyle = perto6 ? "rgba(255,95,46,.18)" : "rgba(255,176,46,.14)"; ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, rn + 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * t6);
+    ctx.strokeStyle = cb; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, rn, 0, Math.PI * 2);
+    ctx.strokeStyle = cb; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-3, -rn); ctx.lineTo(-6, 0); ctx.lineTo(-3, rn);
+    ctx.moveTo(3, -rn);  ctx.lineTo(6, 0);  ctx.lineTo(3, rn);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.font = "11px " + tok("--fs", "system-ui,sans-serif");
+    ctx.fillStyle = tok("--muted", "#7fb0cc");
+    ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillText("arcos = canais · pulsos radiais = leituras · pontos = assinaturas", cx, canvas.height - 10);
+
+    ctx.font = "600 10px " + tok("--fs", "system-ui,sans-serif");
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillStyle = perto6 ? "#ff5f2e" : tok("--muted", "#7fb0cc");
+    ctx.fillText(perto6 ? "ROTEADOR · ALGO PERTO" : "ROTEADOR", cx, cy + 26);
+
+    var d6 = agora[j6] - BASE[j6];
+    var txt = perto6 ? "PROXIMIDADE" : (d6 < 0 ? "ATENUADO" : "NOMINAL");
+    var corE = perto6 ? "#ff5f2e" : (d6 < 0 ? "#ffb02e" : "rgba(120,255,190,.95)");
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.font = "600 11px " + tok("--fs", "system-ui,sans-serif");
+    ctx.fillStyle = "rgba(3,8,15,.72)"; ctx.fillRect(10, 10, 156, 62);
+    ctx.strokeStyle = corE; ctx.lineWidth = 1; ctx.strokeRect(10, 10, 156, 62);
+    ctx.fillStyle = corE; ctx.fillText(txt, 18, 17);
+    ctx.fillStyle = tok("--muted", "#7fb0cc");
+    ctx.font = "11px " + tok("--fs", "system-ui,sans-serif");
+    ctx.fillText("canal 6  " + Math.round(agora[j6]) + " dBm", 18, 33);
+    ctx.fillText("base     " + Math.round(BASE[j6]) + " dBm", 18, 47);
+    ctx.fillText("desvio   " + d6.toFixed(1) + " dB", 18, 61);
+  }
+
+  function desenha(agora) {
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth || 640;
+    var h = estado.modo === "ondas" ? Math.round(w) : 300;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    canvas.style.height = h + "px";
+
+    if (estado.modo === "ondas") {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      desenhaOndas(agora);
+      ctx.restore();
+      return;
+    }
+    var fs = eixos(w, h);
+    if (estado.modo === "pico") desenhaPico(fs, agora);
+    else if (estado.modo === "cascata") desenhaCascata(fs);
+    else desenhaTempo(fs, agora);
+    marcadoresBanda(fs);
+  }
+
+  function avancaOndas(agora) {
+    var rMax = Math.min(canvas.clientWidth || 640, canvas.clientHeight || 640) / 2 - 20;
+    var j6 = CANAIS.indexOf(6);
+    var perto = (agora[j6] - BASE[j6]) < -limiarDb() / 2;
+
+    if (estado.passos % 2 === 0) {
+      estado.ondas.push({ r: 8, canal: Math.floor(Math.random() * CANAIS.length),
+                          angFrente: Math.random() * Math.PI * 2 });
+    }
+    estado.ondas.forEach(function (o) { o.r += 4.6; });
+    estado.ondas = estado.ondas.filter(function (o) { return o.r <= rMax; });
+
+    if (estado.pontos.length === 0) {
+      [1, 6, 11].forEach(function (c) {
+        var i = CANAIS.indexOf(c);
+        estado.pontos.push({ canal: i, db: BASE[i], ang: Math.random() * Math.PI * 2,
+          vel: (Math.random() - .5) * .02, fase: Math.random() * Math.PI * 2,
+          baseDist: .52 + Math.random() * .18, dist: rMax * .6, vida: 1, perto: false });
+      });
+    }
+    estado.pontos.forEach(function (p) {
+      p.db = p.db * .7 + agora[p.canal] * .3;
+      p.ang += p.vel;
+      p.perto = perto && Math.abs(p.canal - j6) <= 3;
+      var alvo = rMax * (p.baseDist + .10 * Math.sin(estado.passos * .05 + p.fase));
+      if (p.perto) alvo = rMax * .20;
+      p.dist += (alvo - p.dist) * .09;
+      p.vida += (1 - p.vida) * .06;
+      if (agora[p.canal] < DB_PISO) p.vida *= .94;
+    });
+    if (perto && estado.passos - estado.ultimoNasc > 2 && estado.pontos.length < 6) {
+      estado.ultimoNasc = estado.passos;
+      var cn = Math.max(0, Math.min(CANAIS.length - 1, j6 + Math.floor(Math.random() * 7) - 3));
+      estado.pontos.push({ canal: cn, db: agora[cn], ang: (cn / CANAIS.length) * Math.PI * 2,
+        vel: (Math.random() - .5) * .02, fase: Math.random() * Math.PI * 2,
+        baseDist: .30 + Math.random() * .22, dist: rMax * .62, vida: .2, perto: true });
+    }
+    estado.pontos = estado.pontos.filter(function (p) { return p.vida > .12; });
+  }
+
+  function registra(delta) {
+    var t = new Date().toLocaleTimeString("pt-BR", { hour12: false });
+    var faixa = delta < -12 ? "muito próxima" : delta < -8 ? "próxima" : "limítrofe";
+    var tr = document.createElement("tr");
+    tr.innerHTML = '<td class="num">' + t + '</td><td class="num">' + delta.toFixed(1) +
+                   ' dBm</td><td>' + faixa + '</td><td>canal 4–8</td>';
+    var corpo = el("corpo-tabela");
+    corpo.prepend(tr);
+    while (corpo.children.length > MAX_EVENTOS) corpo.lastChild.remove();
+    el("vazio").style.display = "none";
+  }
+
+  function ciclo() {
+    if (estado.pausado) return;
+    estado.passos++;
+    var r = Math.random();
+    if (estado.porta === 0 && r < .035) estado.porta = 1;
+    else if (estado.porta > 0 && (estado.passos % 9 === 0 || r < .02)) estado.porta = 0;
+
+    var agora = leituraAtual();
+    agora.forEach(function (v, i) { estado.pico[i] = Math.max(v, estado.pico[i] - .35); });
+    estado.cascata.push(agora.slice());
+    while (estado.cascata.length > LINHAS_CASCATA) estado.cascata.shift();
+
+    avancaOndas(agora);
+    desenha(agora);
+
+    var delta = mediaDelta(agora);
+    var mov = delta < limiarDb();
+
+    el("kpi-mov").textContent = mov ? "sim" : "não";
+    el("kpi-mov-sub").textContent = mov
+      ? delta.toFixed(1) + " dBm abaixo da base" : "ambiente estável";
+
+    var ativos = 0;
+    agora.forEach(function (v) { if (v > -88) ativos++; });
+    el("kpi-ap").textContent = Math.max(3, Math.round(ativos / 3)) + " bandas";
+
+    var jF = agora.indexOf(Math.max.apply(null, agora));
+    el("kpi-can").textContent = Math.round(agora[jF]) + "";
+    el("kpi-canal").textContent = "canal " + CANAIS[jF] + " · dBm";
+    el("mk-forte").textContent = "canal " + CANAIS[jF] + " · " + Math.round(agora[jF]) + " dBm";
+    var jP = estado.pico.indexOf(Math.max.apply(null, estado.pico));
+    el("mk-pico").textContent = "canal " + CANAIS[jP] + " · " + Math.round(estado.pico[jP]) + " dBm";
+    var ord = agora.slice().sort(function (a, b) { return a - b; });
+    el("mk-piso").textContent = Math.round(ord[1]) + " dBm";
+
+    var j6 = CANAIS.indexOf(6);
+    el("hud-grande").textContent = Math.round(agora[j6]) + "";
+    el("pl-leitura").textContent = Math.round(agora[j6]) + " dBm";
+    el("pl-base").textContent = Math.round(BASE[j6]) + " dBm";
+    el("pl-desvio").textContent = (agora[j6] - BASE[j6]).toFixed(1) + " dBm";
+    el("pl-estado").textContent = mov ? "perturbação detectada" : "ambiente nominal";
+
+    var pertoAgora = mov && Math.abs(agora[j6] - BASE[j6]) > 8;
+    if (pertoAgora && (!estado.pertoAntes || estado.passos % 6 === 0)) ping(Math.min(1, -delta / 16));
+    estado.pertoAntes = pertoAgora;
+
+    var pulso = document.querySelector(".pulso");
+    if (pulso) pulso.setAttribute("stroke", mov ? "#ff5f2e" : "#ffb02e");
+    el("hud-grande").setAttribute("fill", mov ? "#ff5f2e" : "#ffb02e");
+
+    if (mov && estado.eventoAberto === null) estado.eventoAberto = estado.passos;
+    if (mov && estado.eventoAberto !== null && estado.passos - estado.eventoAberto === 3) {
+      registra(delta); estado.eventoAberto = null;
+    }
+    if (!mov) estado.eventoAberto = null;
+  }
+
+  /* ---------- controles ---------- */
+  function ligaSeg(id, attr, aplica) {
+    el(id).querySelectorAll("button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        el(id).querySelectorAll("button").forEach(function (x) {
+          x.setAttribute("aria-pressed", "false");
+        });
+        b.setAttribute("aria-pressed", "true");
+        aplica(parseFloat(b.dataset[attr]));
+      });
+    });
+  }
+
+  el("modos").querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      el("modos").querySelectorAll("button").forEach(function (x) {
+        x.setAttribute("aria-pressed", "false");
+      });
+      b.setAttribute("aria-pressed", "true");
+      estado.modo = b.dataset.modo;
+      if (estado.modo === "pico") estado.pico = BASE.map(function () { return -100; });
+      if (estado.modo === "cascata") estado.cascata = [];
+      if (estado.modo === "ondas") { estado.ondas = []; estado.pontos = []; }
+      desenha(leituraAtual());
+    });
+  });
+
+  el("btn-calibrar").addEventListener("click", function () {
+    estado.pico = BASE.map(function () { return -100; });
+    estado.cascata = []; estado.ondas = []; estado.pontos = [];
+    estado.eventoAberto = null;
+    el("corpo-tabela").innerHTML = "";
+    el("vazio").style.display = "";
+  });
+
+  el("btn-pausar").addEventListener("click", function (e) {
+    estado.pausado = !estado.pausado;
+    e.target.textContent = estado.pausado ? "Retomar leitura" : "Pausar leitura";
+  });
+
+  el("btn-som").addEventListener("click", alternaSom);
+  ligaSeg("seg-sens", "sens", function (v) { estado.sensibilidade = v; });
+  ligaSeg("seg-vel", "vel", function (v) {
+    estado.vel = v;
+    estado.intervalo = Math.max(70, Math.round(INTERVALO_MS * v));
+    if (estado.timer) clearInterval(estado.timer);
+    estado.timer = setInterval(ciclo, estado.intervalo);
+    el("vel-fps").textContent = Math.round(1000 / estado.intervalo) + " amostras/s";
+  });
+
+  window.addEventListener("resize", function () { desenha(leituraAtual()); });
+
+  /* ---------- início ---------- */
+  estado.intervalo = INTERVALO_MS;
+  estado.timer = setInterval(ciclo, estado.intervalo);
+  el("vel-fps").textContent = Math.round(1000 / estado.intervalo) + " amostras/s";
+  ciclo();
+})();
+</script>
 </body>
 </html>
