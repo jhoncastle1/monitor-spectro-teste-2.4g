@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor de Movimento por WiFi — Espectro 2,4 GHz</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="wrap">
+
+<header class="page-header">
+  <p class="eyebrow">Detecção passiva · 2,4 GHz</p>
+  <h1>Monitor de movimento por WiFi</h1>
+  <p class="lede">O que a rede enxerga não é a pessoa, é a perturbação que ela causa no sinal. Este painel estima ocupação a partir da variação do nível de sinal recebido — com dados simulados, para você entender o comportamento antes de ligar num rádio real.</p>
+</header>
+
+<div class="hud" id="hud">
+  <svg viewBox="0 0 300 300" role="img" aria-label="Núcleo de leitura do espectro girando">
+    <g class="anel-externo" fill="none" stroke="#0f6f9c" stroke-width="1">
+      <circle cx="150" cy="150" r="142" stroke-dasharray="3 7"/>
+      <circle cx="150" cy="150" r="132" stroke-dasharray="40 14"/>
+      <path d="M150 4 L150 22 M296 150 L278 150 M150 296 L150 278 M4 150 L22 150" stroke="#35c9ff"/>
+    </g>
+    <g class="anel-medio" fill="none" stroke="#35c9ff" stroke-width="1.2">
+      <circle cx="150" cy="150" r="112" stroke-dasharray="2 5"/>
+      <path d="M150 38 A112 112 0 0 1 262 150" stroke="#ffb02e" stroke-width="2.4"/>
+      <path d="M150 262 A112 112 0 0 1 38 150" stroke="#ffb02e" stroke-width="1.2"/>
+    </g>
+    <g class="anel-interno" fill="none" stroke="#0f6f9c" stroke-width="1">
+      <circle cx="150" cy="150" r="86" stroke-dasharray="12 6"/>
+      <circle cx="150" cy="150" r="70" stroke-dasharray="1 4"/>
+    </g>
+    <circle class="pulso" cx="150" cy="150" r="52" fill="none" stroke="#ffb02e" stroke-width="1.5"/>
+    <circle cx="150" cy="150" r="30" fill="#ffb02e" opacity="0.07"/>
+    <text x="150" y="146" text-anchor="middle" font-family="monospace" font-size="19" fill="#ffb02e" id="hud-grande">—</text>
+    <text x="150" y="164" text-anchor="middle" font-family="monospace" font-size="8.5" fill="#7fb0cc" letter-spacing="1.6">dBm · CANAL 6</text>
+  </svg>
+</div>
+<p class="painel-leitura" id="painel-leitura">
+  <span>leitura <strong id="pl-leitura">—</strong></span>
+  <span>base <strong id="pl-base">—</strong></span>
+  <span>desvio <strong id="pl-desvio">—</strong></span>
+  <span>estado <strong id="pl-estado">inicializando</strong></span>
+</p>
+
+<section class="section" id="status">
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-label">Canal 2,4 GHz</div><div class="kpi-value" id="kpi-can">—</div><div class="kpi-delta" id="kpi-canal">ocupação estimada</div></div>
+    <div class="kpi"><div class="kpi-label">Movimento</div><div class="kpi-value" id="kpi-mov">—</div><div class="kpi-delta" id="kpi-mov-sub">calculando</div></div>
+    <div class="kpi"><div class="kpi-label">Faixas com sinal</div><div class="kpi-value" id="kpi-ap">—</div><div class="kpi-delta" id="kpi-ap-sub">fontes detectadas</div></div>
+  </div>
+</section>
+
+<section class="section" id="espectro">
+  <h2>Ondas circulares</h2>
+  <p>Treze arcos formam um anel em volta do roteador, um por canal, e a espessura de cada arco acompanha o nível daquele canal. A cada leitura um pulso radial dispara para fora e deixa um rastro no anel do meio. Os pontos são as assinaturas detectadas, posicionadas no raio correspondente ao dB medido, e o anel verde marca o dB ideal de operação.</p>
+  <div class="chips" role="group" aria-label="Modo de exibição" id="modos">
+    <button class="chip" aria-pressed="false" data-modo="tempo">Tempo real</button>
+    <button class="chip" aria-pressed="false" data-modo="pico">Manter pico</button>
+    <button class="chip" aria-pressed="false" data-modo="cascata">Cascata</button>
+    <button class="chip" aria-pressed="true" data-modo="ondas">Ondas circulares</button>
+  </div>
+  <div class="chart">
+    <canvas id="grafico" width="720" height="720"></canvas>
+  </div>
+  <div class="grid cols-3" id="marcadores">
+    <div class="card"><h3>Canal mais forte</h3><p id="mk-forte" class="num">—</p></div>
+    <div class="card"><h3>Pico retido</h3><p id="mk-pico" class="num">—</p></div>
+    <div class="card"><h3>Piso de ruído</h3><p id="mk-piso" class="num">—</p></div>
+  </div>
+</section>
+
+<section class="section" id="controles">
+  <h2>Controles</h2>
+  <div class="row">
+    <button class="primary" id="btn-calibrar">Calibrar sala vazia</button>
+    <button id="btn-pausar">Pausar leitura</button>
+    <div class="seg" id="seg-sens" role="group" aria-label="Sensibilidade">
+      <button aria-pressed="false" data-sens="1.2">Baixa</button>
+      <button aria-pressed="true" data-sens="0.8">Média</button>
+      <button aria-pressed="false" data-sens="0.45">Alta</button>
+    </div>
+  </div>
+  <div class="row" style="margin-top:0.9rem">
+    <div class="seg" id="seg-vel" role="group" aria-label="Velocidade de processamento">
+      <button aria-pressed="false" data-vel="1.8">Lenta</button>
+      <button aria-pressed="true" data-vel="1">Normal</button>
+      <button aria-pressed="false" data-vel="0.55">Turbo</button>
+      <button aria-pressed="false" data-vel="0.28">Máxima</button>
+    </div>
+    <span class="badge" id="vel-fps">— amostras/s</span>
+  </div>
+  <div class="row" style="margin-top:0.9rem">
+    <button id="btn-som" aria-pressed="false">Ativar som do sonar</button>
+    <span class="badge" id="som-estado">silencioso</span>
+  </div>
+  <p class="hint">Sensibilidade alta detecta mais, e também marca mais falso positivo: um vizinho no corredor, um ventilador de pé, a porta da geladeira abrindo.</p>
+</section>
+
+<section class="section" id="eventos">
+  <h2>Registro de eventos</h2>
+  <p class="muted">Cada linha é uma queda de sinal sustentada por tempo suficiente para não ser ruído.</p>
+  <div class="table-wrap">
+    <table id="tabela">
+      <thead><tr><th>Horário</th><th>Variação</th><th>Faixa provável</th><th>Leitura</th></tr></thead>
+      <tbody id="corpo-tabela"></tbody>
+    </table>
+  </div>
+  <p class="empty" id="vazio">Nada registrado ainda. Espere o sinal cruzar a base calibrada.</p>
+</section>
+
+<section class="section" id="limites">
+  <h2>O que isto não faz</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <h3>Não identifica pessoas</h3>
+      <p>O RSSI é um número só. Ele não carrega nome, rosto, aparelho nem MAC — só o quanto o caminho do sinal mudou. Distinguir "uma pessoa" de "duas pessoas" é frágil mesmo com CSI.</p>
+    </div>
+    <div class="card">
+      <h3>Não atravessa bem paredes densas</h3>
+      <p>Concreto, água e metal comem o sinal. Um corpo humano é justamente bastante água: por isso detecta, e por isso a calibração muda de sala para sala.</p>
+    </div>
+    <div class="card">
+      <h3>Depende de movimento</h3>
+      <p>Alguém parado, lendo, quase não move o nível médio. Sensores de verdade olham a variância das subportadoras OFDM, não só o nível — e isso exige placa com CSI exposto.</p>
+    </div>
+    <div class="card">
+      <h3>É dado de terceiros</h3>
+      <p>Sem capturar tráfego, já se infere presença. Se for monitorar um ambiente com outras pessoas, avise — em vários lugares isso é tratado como dado pessoal.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="rodape">
+  <p class="muted">Projeto demonstrativo. Os dados exibidos são simulados — nenhum rádio é lido a partir desta página.</p>
+</footer>
+
+</main>
+<script src="js/app.js"></script>
+</body>
+</html>
